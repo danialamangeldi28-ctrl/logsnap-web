@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogSnap — Local JSON, JSONL, Logfmt &amp; Nginx Log Analyzer for VS Code &amp; Browser</title>
+  <meta name="description" content="100% local structured log viewer, error fingerprint grouper, latency profiler, secret redactor, and incident report generator for VS Code, Cursor, Windsurf, and Browser. Zero cloud uploads. $15 one-time Pro vs $49–$99/yr subscriptions." />
+  <link rel="canonical" href="https://logsnap-web.pages.dev/" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-2: #17233d;
+      --border: rgba(34, 211, 238, 0.24);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(8, 145, 178, 0.18), transparent 45%), var(--bg);
+      color: var(--text); line-height: 1.6;
+    }
+    a { color: var(--cyan); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 18px 0; border-bottom: 1px solid var(--border-soft);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: #fff; text-decoration: none; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #0e7490);
+      display: grid; place-items: center; font-weight: 900; color: #fff;
+    }
+    .nav-links { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 18px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); color: #f8fafc; font-weight: 700; font-size: 14px;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.14); }
+    .btn-primary { background: linear-gradient(135deg, #0891b2, #0284c7); border-color: transparent; color: #fff; }
+    .btn-primary:hover { filter: brightness(1.1); background: linear-gradient(135deg, #0891b2, #0284c7); }
+
+    .hero { padding: 56px 0 38px; text-align: center; }
+    .eyebrow {
+      display: inline-block; padding: 5px 13px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12); border: 1px solid var(--border);
+      color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; margin-bottom: 16px;
+    }
+    h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.12; font-weight: 900; color: #fff; margin-bottom: 16px; }
+    .lead { max-width: 740px; margin: 0 auto 26px; font-size: 18px; color: var(--muted); }
+    .cta-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .trust { font-size: 13px; color: var(--muted); }
+
+    /* Live Offline Browser Playground */
+    .playground {
+      margin: 28px 0 54px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+    .pg-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; background: #0f172a; border-bottom: 1px solid var(--border-soft);
+    }
+    .pg-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pg-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .drop-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pg-input {
+      flex: 1; min-width: 240px; height: 36px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border-soft); background: var(--bg); color: #fff; font-family: var(--mono); font-size: 13px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .kpi { background: var(--bg); border: 1px solid var(--border-soft); border-radius: 9px; padding: 11px 13px; }
+    .kpi-v { font-size: 22px; font-weight: 800; }
+    .kpi-l { font-size: 11.5px; color: var(--muted); }
+    .pg-table-wrap { max-height: 310px; overflow: auto; border: 1px solid var(--border-soft); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.1); }
+    th { position: sticky; top: 0; background: #0f172a; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .mono { font-family: var(--mono); }
+    .lvl { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+    .lvl-FATAL, .lvl-ERROR { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .lvl-WARN { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .lvl-INFO { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .lvl-DEBUG { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+    /* Features + Compare */
+    .section { padding: 36px 0; }
+    .section h2 { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 18px; text-align: center; }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 12px; padding: 20px; }
+    .card h3 { font-size: 16px; color: var(--cyan); margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+
+    .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 12px; }
+    .comp-card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 12px; padding: 22px; }
+    .comp-card.featured { border-color: var(--cyan); box-shadow: 0 0 36px rgba(34, 211, 238, 0.1); }
+    .comp-price { font-size: 30px; font-weight: 900; color: #fff; margin: 6px 0 14px; }
+    .comp-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+
+    footer {
+      margin-top: 48px; padding: 28px 0 42px; border-top: 1px solid var(--border-soft);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/">
+        <span class="brand-icon">L</span>
+        <span>LogSnap</span>
+      </a>
+      <div class="nav-links">
+        <a href="#playground" style="text-decoration:none;color:var(--text);">Try Online (Offline)</a>
+        <a href="#pricing" style="text-decoration:none;color:var(--text);">Pricing ($15 once)</a>
+        <a class="btn btn-primary" href="https://marketplace.visualstudio.com/items?itemName=danialama.logsnap" target="_blank" rel="noopener">Install in VS Code ↗</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">100% LOCAL · ZERO CLOUD UPLOADS · VS CODE &amp; OPEN VSX</div>
+      <h1>Debug Production Logs in Seconds.<br />Pay Once — Not $99/Year.</h1>
+      <p class="lead">LogSnap turns messy <code>.jsonl</code>, <code>logfmt</code>, Nginx, and ANSI logs into a clean visual table, collapses thousands of repeated errors into root-cause fingerprints, masks secrets, and exports Slack/Jira incident reports — 100% locally.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://marketplace.visualstudio.com/items?itemName=danialama.logsnap" target="_blank" rel="noopener">Install Free in VS Code ↗</a>
+        <a class="btn" href="https://open-vsx.org/extension/danialama/logsnap" target="_blank" rel="noopener">Open VSX (Cursor / Windsurf) ↗</a>
+        <a class="btn" id="buyProTop" href="https://danialama.gumroad.com/l/oqvmbx" target="_blank" rel="noopener">Get Lifetime Pro — $15 once ↗</a>
+      </div>
+      <div class="trust">Zero servers · Works offline on NDA production logs · Supports Pino, Winston, Structlog, Go logfmt, K8s &amp; Nginx</div>
+    </header>
+
+    <!-- LIVE ZERO-UPLOAD BROWSER LOGSNAP LITE -->
+    <section class="playground" id="playground">
+      <div class="pg-head">
+        <div>
+          <strong>LogSnap Lite — Instant Offline Browser Analyzer</strong>
+          <span style="color:var(--muted);font-size:12px;margin-left:8px;">Files never leave your browser tab</span>
+        </div>
+        <div class="pg-controls">
+          <button type="button" class="btn" id="pgDemoBtn" style="padding:6px 12px;font-size:12.5px;">Load Demo Outage Log</button>
+          <label class="btn" style="padding:6px 12px;font-size:12.5px;">
+            Open .log / .jsonl File
+            <input type="file" id="pgFile" accept=".log,.jsonl,.ndjson,.txt,.out" style="display:none;" />
+          </label>
+          <button type="button" class="btn" id="pgRedactBtn" style="padding:6px 12px;font-size:12.5px;">Redact Secrets: OFF</button>
+        </div>
+      </div>
+      <div class="pg-body">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-v" id="pgTotal">0</div><div class="kpi-l">Parsed Entries</div></div>
+          <div class="kpi"><div class="kpi-v" id="pgErr" style="color:var(--red)">0</div><div class="kpi-l">Errors &amp; Fatals</div></div>
+          <div class="kpi"><div class="kpi-v" id="pgWarn" style="color:var(--amber)">0</div><div class="kpi-l">Warnings</div></div>
+          <div class="kpi"><div class="kpi-v" id="pgGroups" style="color:var(--cyan)">0</div><div class="kpi-l">Unique Error Groups</div></div>
+          <div class="kpi"><div class="kpi-v" id="pgP95" style="color:var(--green)">—</div><div class="kpi-l">p95 Latency</div></div>
+        </div>
+        <div class="drop-bar">
+          <input class="pg-input" id="pgSearch" type="text" placeholder="Filter logs (e.g. checkout, 503, postgres)..." />
+          <button type="button" class="btn pg-lvl" data-lvl="ALL" style="padding:6px 11px;font-size:12px;">All</button>
+          <button type="button" class="btn pg-lvl" data-lvl="ERRORS" style="padding:6px 11px;font-size:12px;">Errors</button>
+          <button type="button" class="btn pg-lvl" data-lvl="WARN" style="padding:6px 11px;font-size:12px;">Warn</button>
+        </div>
+        <div id="pgFpWrap" style="display:none;">
+          <div style="font-size:12px;font-weight:700;color:var(--cyan);margin-bottom:6px;">TOP ROOT-CAUSE ERROR FINGERPRINTS (DEDUPLICATED)</div>
+          <div class="pg-table-wrap" style="max-height:150px;">
+            <table><thead><tr><th style="width:70px;">Count</th><th style="width:70px;">Level</th><th>Normalized Signature</th></tr></thead><tbody id="pgFpBody"></tbody></table>
+          </div>
+        </div>
+        <div class="pg-table-wrap">
+          <table>
+            <thead><tr><th style="width:50px;">#</th><th style="width:74px;">Level</th><th style="width:120px;">Service</th><th style="width:65px;">Status</th><th style="width:72px;">Latency</th><th>Message</th></tr></thead>
+            <tbody id="pgBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Built to Save 30–60 Minutes on Every Outage</h2>
+      <div class="feat-grid">
+        <div class="card">
+          <h3>5 Log Formats Auto-Detected</h3>
+          <p>Drop in JSONL/NDJSON (Pino, Winston, Structlog, K8s), Go <code>logfmt</code>, Nginx/Apache Combined logs, or ANSI terminal logs — multi-line stack traces fold cleanly under their parent error.</p>
+        </div>
+        <div class="card">
+          <h3>1-Click Error Fingerprinting</h3>
+          <p>Automatically strips UUIDs, IP addresses, hashes, and timestamps to collapse 20,000 noisy repeated errors into 3–5 root-cause groups sorted by frequency.</p>
+        </div>
+        <div class="card">
+          <h3>Secret Redaction + Incident Reports</h3>
+          <p>Mask JWTs, Bearer tokens, Stripe/AWS/GitHub keys, emails, and IPs in 1 click — then export ready-to-paste Slack/Jira Markdown, standalone HTML, CSV, or JSONL.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <h2>Simple Pricing — Zero Subscriptions</h2>
+      <div class="compare">
+        <div class="comp-card">
+          <strong style="color:var(--muted);">FREE FOREVER</strong>
+          <div class="comp-price">$0</div>
+          <ul class="comp-list">
+            <li>✓ 5-format parser + stack-trace folding</li>
+            <li>✓ 24-bucket Error-Spike Timeline</li>
+            <li>✓ Level pills, service filter &amp; Live Tail</li>
+            <li>✓ 1-Click Secret Redaction preview</li>
+            <li>✓ Top 3 Error Fingerprints preview</li>
+          </ul>
+        </div>
+        <div class="comp-card featured">
+          <strong style="color:var(--cyan);">LOGSNAP PRO — LIFETIME LICENSE</strong>
+          <div class="comp-price">$15 <span style="font-size:15px;font-weight:500;color:var(--muted);">one-time (vs $49–$99/yr)</span></div>
+          <ul class="comp-list">
+            <li>✓ Unlimited Error Fingerprinting across 50,000+ rows</li>
+            <li>✓ Structured Query Engine (<code>level=error AND latency&gt;200</code>)</li>
+            <li>✓ Full Latency (p50/p95/p99) &amp; Slowest Endpoints profiler</li>
+            <li>✓ Redacted Incident Reports (<code>.md</code> &amp; <code>.html</code>)</li>
+            <li>✓ Filtered Data Exports (<code>.csv</code>, <code>.jsonl</code>, <code>.log</code>)</li>
+          </ul>
+          <div style="margin-top:18px;">
+            <a class="btn btn-primary" id="buyProBottom" href="https://danialama.gumroad.com/l/oqvmbx" target="_blank" rel="noopener" style="width:100%;">Unlock LogSnap Pro ($15 once) ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 LogSnap by Daniyal Amangeldi (danialama) · 100% Local Developer Utilities</span>
+      <span><a href="/privacy.html">Privacy Policy</a> · <a href="mailto:danialamangeldi28@gmail.com">Support</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const ANSI_RE = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
+    let pgEntries = [];
+    let pgLevel = 'ALL';
+    let pgRedact = false;
+
+    function normLvl(raw, st) {
+      if (raw != null && raw !== '') {
+        if (/^\d+$/.test(String(raw))) {
+          const n = Number(raw);
+          return n >= 60 ? 'FATAL' : n >= 50 ? 'ERROR' : n >= 40 ? 'WARN' : n >= 30 ? 'INFO' : 'DEBUG';
+        }
+        const s = String(raw).toUpperCase();
+        if (/^(FATAL|CRIT|PANIC)/.test(s)) return 'FATAL';
+        if (/^(ERR|FAIL|EXCEP)/.test(s)) return 'ERROR';
+        if (/^WARN/.test(s)) return 'WARN';
+        if (/^(DBG|DEBUG|TRACE)/.test(s)) return 'DEBUG';
+        return 'INFO';
+      }
+      if (st >= 500) return 'ERROR';
+      if (st >= 400) return 'WARN';
+      return 'INFO';
+    }
+
+    function redact(s) {
+      return String(s || '')
+        .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[REDACTED_JWT]')
+        .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}=*/gi, '$1[REDACTED_TOKEN]')
+        .replace(/\b(?:sk_live_|sk_test_|ghp_|AKIA)[A-Za-z0-9_-]{10,}\b/g, '[REDACTED_API_KEY]')
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+        .replace(/\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b/g, '[REDACTED_IP]');
+    }
+
+    function fpSig(msg) {
+      return String(msg || '')
+        .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '<UUID>')
+        .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '<IP>')
+        .replace(/\b\d+(?:\.\d+)?\s*(?:ms|s)\b/gi, '<DUR>')
+        .replace(/\b\d{3,}\b/g, '<N>')
+        .slice(0, 140);
+    }
+
+    function parseSimple(text) {
+      const lines = String(text || '').split(/\r?\n/);
+      const out = [];
+      for (let i = 0; i < lines.length && out.length < 2000; i++) {
+        const raw = lines[i].replace(ANSI_RE, '').trim();
+        if (!raw) continue;
+        let level = 'INFO', service = 'app', status = null, latency = null, message = raw;
+        if (raw.startsWith('{') && raw.endsWith('}')) {
+          try {
+            const o = JSON.parse(raw);
+            status = o.status != null ? Number(o.status) : null;
+            latency = o.latency_ms != null ? Number(o.latency_ms) : o.latency != null ? parseFloat(o.latency) : null;
+            level = normLvl(o.level || o.severity, status);
+            service = o.service || o.logger || 'app';
+            message = o.msg || o.message || raw;
+          } catch (_) {}
+        } else {
+          const stM = raw.match(/\bstatus=(\d{3})\b/i) || raw.match(/HTTP\/\d\.\d"\s+(\d{3})/);
+          if (stM) status = Number(stM[1]);
+          const ltM = raw.match(/\blatency=([\d.]+)ms/i) || raw.match(/\b([\d.]+)ms\b/i);
+          if (ltM) latency = parseFloat(ltM[1]);
+          const lvM = raw.match(/\b(FATAL|ERROR|WARN|INFO|DEBUG)\b/i);
+          level = normLvl(lvM ? lvM[1] : null, status);
+          const svM = raw.match(/\bservice=([^\s]+)/i) || raw.match(/\[([a-z0-9_-]{2,24})\]/i);
+          if (svM) service = svM[1];
+          const mgM = raw.match(/\bmsg="([^"]+)"/i);
+          if (mgM) message = mgM[1];
+        }
+        out.push({ line: i + 1, level, service, status, latency, message, raw });
+      }
+      return out;
+    }
+
+    function renderPlayground() {
+      const q = document.getElementById('pgSearch').value.trim().toLowerCase();
+      const filtered = pgEntries.filter((e) => {
+        if (pgLevel === 'ERRORS' && e.level !== 'ERROR' && e.level !== 'FATAL') return false;
+        if (pgLevel === 'WARN' && e.level !== 'WARN') return false;
+        if (q && !e.raw.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const errs = filtered.filter((e) => e.level === 'ERROR' || e.level === 'FATAL').length;
+      const warns = filtered.filter((e) => e.level === 'WARN').length;
+      const lats = filtered.map((e) => e.latency).filter((x) => typeof x === 'number' && !isNaN(x)).sort((a, b) => a - b);
+      const p95 = lats.length ? lats[Math.min(lats.length - 1, Math.ceil(lats.length * 0.95) - 1)] : null;
+
+      const fps = new Map();
+      for (const e of filtered) {
+        if (e.level === 'ERROR' || e.level === 'FATAL' || e.level === 'WARN') {
+          const sig = fpSig(e.message);
+          const k = e.level + '::' + sig;
+          if (!fps.has(k)) fps.set(k, { level: e.level, sig, count: 0 });
+          fps.get(k).count++;
+        }
+      }
+      const fpList = Array.from(fps.values()).sort((a, b) => b.count - a.count);
+
+      document.getElementById('pgTotal').textContent = filtered.length;
+      document.getElementById('pgErr').textContent = errs;
+      document.getElementById('pgWarn').textContent = warns;
+      document.getElementById('pgGroups').textContent = fpList.length;
+      document.getElementById('pgP95').textContent = p95 != null ? `${Math.round(p95)}ms` : '—';
+
+      const fpWrap = document.getElementById('pgFpWrap');
+      const fpBody = document.getElementById('pgFpBody');
+      fpBody.replaceChildren();
+      fpWrap.style.display = fpList.length ? 'block' : 'none';
+      for (const fp of fpList.slice(0, 4)) {
+        const tr = document.createElement('tr');
+        const c1 = document.createElement('td'); c1.className = 'mono'; c1.style.fontWeight = '800'; c1.style.color = '#f87171'; c1.textContent = '×' + fp.count;
+        const c2 = document.createElement('td'); const sp = document.createElement('span'); sp.className = 'lvl lvl-' + fp.level; sp.textContent = fp.level; c2.appendChild(sp);
+        const c3 = document.createElement('td'); c3.className = 'mono'; c3.textContent = pgRedact ? redact(fp.sig) : fp.sig;
+        tr.append(c1, c2, c3); fpBody.appendChild(tr);
+      }
+
+      const body = document.getElementById('pgBody');
+      body.replaceChildren();
+      for (const e of filtered.slice(0, 80)) {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.className = 'mono'; td1.textContent = e.line;
+        const td2 = document.createElement('td'); const sp = document.createElement('span'); sp.className = 'lvl lvl-' + e.level; sp.textContent = e.level; td2.appendChild(sp);
+        const td3 = document.createElement('td'); td3.className = 'mono'; td3.style.color = '#7dd3fc'; td3.textContent = e.service;
+        const td4 = document.createElement('td'); td4.className = 'mono'; td4.textContent = e.status ?? '—';
+        const td5 = document.createElement('td'); td5.className = 'mono'; td5.textContent = e.latency != null ? e.latency + 'ms' : '—';
+        const td6 = document.createElement('td'); td6.className = 'mono'; td6.textContent = pgRedact ? redact(e.message) : e.message;
+        tr.append(td1, td2, td3, td4, td5, td6);
+        body.appendChild(tr);
+      }
+    }
+
+    function loadDemo() {
+      const sample = [];
+      for (let i = 0; i < 60; i++) {
+        if (i % 3 === 0) {
+          sample.push(JSON.stringify({ timestamp: `2026-12-08T10:15:${String(i).padStart(2,'0')}Z`, level: 'ERROR', service: 'postgres-pool', status: 503, latency_ms: 920 + i * 9, msg: `Connection pool exhausted connecting to 10.42.1.${10+i}:5432 for req 7f3c8a10-4b2e-4f91-a1c2-0000000000${String(i).padStart(2,'0')} (customer${i}@acme.io)` }));
+        } else if (i % 5 === 0) {
+          sample.push(`ts=2026-12-08T10:15:${String(i).padStart(2,'0')}Z level=error service=payments-svc status=502 latency=${440+i*5}ms msg="Upstream 502 Bad Gateway Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"`);
+        } else if (i % 7 === 0) {
+          sample.push(`2026-12-08T10:15:${String(i).padStart(2,'0')}Z [WARN] [auth-svc] Rate limit 85% exceeded from 192.168.1.${10+i} api_key=sk_live_99a8b7c6d5e4f3a2b1 status=429 latency=185ms`);
+        } else {
+          sample.push(JSON.stringify({ timestamp: `2026-12-08T10:15:${String(i).padStart(2,'0')}Z`, level: 'INFO', service: 'api-gateway', status: 200, latency_ms: 28 + (i % 55), msg: `GET /api/v2/orders completed in ${28 + (i % 55)}ms` }));
+        }
+      }
+      pgEntries = parseSimple(sample.join('\n'));
+      renderPlayground();
+    }
+
+    document.getElementById('pgDemoBtn').addEventListener('click', loadDemo);
+    document.getElementById('pgFile').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      pgEntries = parseSimple(await f.text());
+      renderPlayground();
+    });
+    document.getElementById('pgSearch').addEventListener('input', renderPlayground);
+    document.getElementById('pgRedactBtn').addEventListener('click', (e) => {
+      pgRedact = !pgRedact;
+      e.target.textContent = pgRedact ? 'Redact Secrets: ON' : 'Redact Secrets: OFF';
+      renderPlayground();
+    });
+    document.querySelectorAll('.pg-lvl').forEach((b) => {
+      b.addEventListener('click', () => { pgLevel = b.getAttribute('data-lvl'); renderPlayground(); });
+    });
+
+    loadDemo();
+  </script>
+</body>
+</html>
